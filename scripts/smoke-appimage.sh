@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# shellcheck disable=SC2317 # Invoked by the EXIT trap.
+# shellcheck disable=SC2317,SC2329 # Invoked by the EXIT trap.
 cleanup() {
     if [[ -n "$app_pid" ]]; then
         kill -TERM -- "-$app_pid" 2> /dev/null || true
@@ -42,11 +42,12 @@ for ((attempt = 0; attempt < 45; attempt++)); do
     if ! kill -0 "$app_pid" 2> /dev/null; then
         break
     fi
-    window="$(xwininfo -root -tree | awk '/"Deadlock\+"/ { print $1; exit }')"
+    # awk reads to the end: quitting early could SIGPIPE xwininfo, which pipefail and errexit turn into an abort.
+    window="$(xwininfo -root -tree | awk '/"Deadlock\+"/ && !found { print $1; found = 1 }')"
     # This command is sent by the frontend; a native window alone can still be blank.
     if [[ -n "$window" ]] && grep -q 'close to tray \(enabled\|disabled\)' "$log" 2> /dev/null; then
         sleep 2
-        if kill -0 "$app_pid" 2> /dev/null && xwininfo -id "$window" | grep -q 'Map State: IsViewable'; then
+        if kill -0 "$app_pid" 2> /dev/null && grep -q 'Map State: IsViewable' <<< "$(xwininfo -id "$window")"; then
             import -window "$window" "$results/window.png"
             colors="$(identify -format '%k' "$results/window.png")"
             if ((colors > 16)); then
