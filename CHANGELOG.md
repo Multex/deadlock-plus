@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The Linux AppImage no longer opens a blank window on newer graphics drivers, such as Mesa 26.
+
 ## [0.15.0] - 2026-10-29
 
 ### Added
