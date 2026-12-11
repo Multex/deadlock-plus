@@ -16,7 +16,7 @@ const match = (over: Partial<Match> = {}): Match => ({
     netWorth: 0,
     durationS: 1800,
     rankBadge: 102,
-    rankDelta: 300,
+    rankDelta: 350,
     calibration: false,
     demotionProtected: false,
     ...over,
@@ -24,10 +24,10 @@ const match = (over: Partial<Match> = {}): Match => ({
 
 const prov = (over: Partial<Match> = {}) => match({ rankDelta: null, provisional: true, startTime: 2000, ...over });
 
-// Flat 7500 is tier 2 sub 2 (7000 + 1000 .. 9000 is sub 2) with 500 inside the subrank.
+// Flat 8000 is tier 2 sub 2 (6500 + 1000 .. 8500) with 500 inside the subrank.
 const info = (over: Partial<RankInfo> = {}): RankInfo => ({
     badge: 22,
-    finalFlat: 8500,
+    finalFlat: 8000,
     shieldsLeft: 1,
     placementLeft: 0,
     lastMatchId: 1,
@@ -49,28 +49,28 @@ describe("projectRank", () => {
     it("models a win from the confirmed progress", () => {
         const p = projectRank([match({ outcome: "loss" }), prov({ matchId: 2 })], info())!;
         expect(p.modelled).toBe(1);
-        expect(p.info.finalFlat).toBe(8800);
+        expect(p.info.finalFlat).toBe(8350);
         expect(p.info.lastMatchId).toBe(2);
-        expect(p.track.at(-1)).toMatchObject({ matchId: 2, delta: 300, provisional: true });
+        expect(p.track.at(-1)).toMatchObject({ matchId: 2, delta: 350, provisional: true });
     });
 
     it("continues the confirmed win streak for the bonus", () => {
         const confirmed = [match({ matchId: 1, startTime: 100 }), match({ matchId: 2, startTime: 200 })];
         const p = projectRank([...confirmed, prov({ matchId: 4 })], info({ lastMatchId: 2 }))!;
-        expect(p.track.at(-1)!.delta).toBe(370);
+        expect(p.track.at(-1)!.delta).toBe(420);
     });
 
     it("charges a loss in full when the subrank holds enough progress", () => {
         const p = projectRank([match(), prov({ matchId: 2, outcome: "loss" })], info())!;
-        expect(p.track.at(-1)).toMatchObject({ delta: -300, demotionProtected: false });
-        expect(p.info.finalFlat).toBe(8200);
+        expect(p.track.at(-1)).toMatchObject({ delta: -350, demotionProtected: false });
+        expect(p.info.finalFlat).toBe(7650);
         expect(p.info.shieldsLeft).toBe(1);
     });
 
-    it("spends a shield on a loss under 300 progress", () => {
-        const p = projectRank([match(), prov({ matchId: 2, outcome: "loss" })], info({ finalFlat: 8100 }))!;
-        expect(p.track.at(-1)).toMatchObject({ delta: -100, demotionProtected: true });
-        expect(p.info.finalFlat).toBe(8000);
+    it("spends a shield on a loss under 350 progress", () => {
+        const p = projectRank([match(), prov({ matchId: 2, outcome: "loss" })], info({ finalFlat: 7800 }))!;
+        expect(p.track.at(-1)).toMatchObject({ delta: -300, demotionProtected: true });
+        expect(p.info.finalFlat).toBe(7500);
         expect(p.info.shieldsLeft).toBe(0);
     });
 
@@ -82,13 +82,13 @@ describe("projectRank", () => {
         ];
         const p = projectRank(rows, info())!;
         expect(p.track.map((t) => t.matchId)).toEqual([1, 2, 3]);
-        expect(p.info.finalFlat).toBe(8500 + 300 - 300);
+        expect(p.info.finalFlat).toBe(8000 + 350 - 350);
         expect(p.modelled).toBe(2);
     });
 
     it("names the modelled badge from the modelled progress", () => {
-        const p = projectRank([match(), prov({ matchId: 2 })], info({ finalFlat: 8800 }))!;
-        expect(p.info.finalFlat).toBe(9100);
+        const p = projectRank([match(), prov({ matchId: 2 })], info({ finalFlat: 8300 }))!;
+        expect(p.info.finalFlat).toBe(8650);
         expect(p.info.badge).toBe(23);
     });
 
@@ -114,13 +114,13 @@ describe("projectRank", () => {
         const rows = [match(), prov({ matchId: 2, rankBadge: 0 }), prov({ matchId: 3, startTime: 3000 })];
         const p = projectRank(rows, info())!;
         expect(p.modelled).toBe(0);
-        expect(p.info.finalFlat).toBe(8500);
+        expect(p.info.finalFlat).toBe(8000);
     });
 
     it("degrades during placement games", () => {
         const p = projectRank([match(), prov({ matchId: 2 })], info({ placementLeft: 3 }))!;
         expect(p.modelled).toBe(0);
-        expect(p.info.finalFlat).toBe(8500);
+        expect(p.info.finalFlat).toBe(8000);
     });
 
     it("degrades for a calibration row", () => {
@@ -142,7 +142,7 @@ describe("projectRank", () => {
 
     it("gives unscored rows no delta and no progress", () => {
         const p = projectRank([match(), prov({ matchId: 2, outcome: "unscored" })], info())!;
-        expect(p.info.finalFlat).toBe(8500);
+        expect(p.info.finalFlat).toBe(8000);
         expect(p.track.at(-1)!.delta).toBeNull();
     });
 

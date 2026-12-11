@@ -1,9 +1,7 @@
-import { gainForWin, subrankAt, type RankPoint } from "./rank";
+import { gainForWin, LOSS, subrankAt, TIER_POINTS, type RankPoint } from "./rank";
 
-const LOSS = 300;
 const STREAK_CAP = 6;
 const DAY_S = 86_400;
-const TIER_POINTS = 7000;
 const WINDOWS_DAYS = [14, 30];
 const MIN_WINDOW_GAMES = 8;
 

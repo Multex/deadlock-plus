@@ -15,8 +15,9 @@ export interface BadgeParts {
 }
 
 const UNIT = 1000;
-const UNITS_PER_TIER = 7;
 const SUBRANKS_PER_TIER = 6;
+const LAST_SUBRANK_SPAN = 1500;
+export const TIER_POINTS = UNIT * (SUBRANKS_PER_TIER - 1) + LAST_SUBRANK_SPAN;
 
 // The API encodes a badge as tier digits followed by one subrank digit; 0 means unranked.
 export function badgeParts(badge: number | null): BadgeParts | null {
@@ -75,21 +76,20 @@ export interface Subrank extends BadgeParts {
     span: number;
 }
 
-// Progress is one running total. Each tier is 7000 points: subranks 1-5 take 1000 each and the
-// sixth takes the last 2000. Checked against a real account's history; the API docs only say 1000.
+// Progress is one running total. Since Ranked Beta Season 2 each tier is 6500 points: subranks 1-5
+// take 1000 each and the sixth takes the last 1500.
 // Rebuilt progress can dip below zero, so the remainder is floored: `%` keeps the sign of `flat`,
 // and a negative unit would put `start` above `flat`.
 export function subrankAt(flat: number): Subrank {
-    const perTier = UNIT * UNITS_PER_TIER;
-    const tier = Math.floor(flat / perTier) + 1;
-    const unit = Math.floor((((flat % perTier) + perTier) % perTier) / UNIT);
+    const tier = Math.floor(flat / TIER_POINTS) + 1;
+    const unit = Math.floor((((flat % TIER_POINTS) + TIER_POINTS) % TIER_POINTS) / UNIT);
     const sub = Math.min(unit + 1, SUBRANKS_PER_TIER);
     const last = sub === SUBRANKS_PER_TIER;
     return {
         tier,
         sub,
-        start: (tier - 1) * UNIT * UNITS_PER_TIER + (sub - 1) * UNIT,
-        span: last ? UNIT * 2 : UNIT,
+        start: (tier - 1) * TIER_POINTS + (sub - 1) * UNIT,
+        span: last ? LAST_SUBRANK_SPAN : UNIT,
     };
 }
 
@@ -109,13 +109,13 @@ export function standing(info: RankInfo): Standing {
 
 export const STREET_BRAWL = 4;
 
-const BASE_GAIN = 300;
-const LOSS = 300;
+const BASE_GAIN = 350;
+export const LOSS = 350;
 
-// Win 1-2 pay the base; from the third consecutive win the bonus grows by 20 per win up to 430.
+// Win 1-2 pay the base; the third consecutive win adds 70, then 20 more per win up to 480.
 export function gainForWin(streak: number): number {
     if (streak <= 2) return BASE_GAIN;
-    return Math.min(370 + (streak - 3) * 20, 430);
+    return Math.min(BASE_GAIN + 70 + (streak - 3) * 20, BASE_GAIN + 130);
 }
 
 export interface LossOutcome {
@@ -124,8 +124,8 @@ export interface LossOutcome {
     demotes: boolean;
 }
 
-// A loss costs 300. Below 300 progress a shield absorbs the rest: you lose only what you have.
-// Without a shield the full 300 applies and the badge drops.
+// A loss costs 350. Below 350 progress a shield absorbs the rest: you lose only what you have.
+// Without a shield the full 350 applies and the badge drops.
 export function lossOutcome(within: number, shields: number): LossOutcome {
     if (within >= LOSS) return { lost: LOSS, usesShield: false, demotes: false };
     if (shields > 0) return { lost: within, usesShield: true, demotes: false };
