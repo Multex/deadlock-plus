@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The Stats page shows the right subrank and rank progress for Ranked Beta Season 2.
+- Next win, next loss and the climb outlook use the 350 points a match now pays.
+
 ## [0.15.0] - 2026-10-29
 
 ### Added

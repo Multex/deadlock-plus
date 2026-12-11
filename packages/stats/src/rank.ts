@@ -77,7 +77,7 @@ export interface Subrank extends BadgeParts {
 }
 
 // Progress is one running total. Since Ranked Beta Season 2 each tier is 6500 points: subranks 1-5
-// take 1000 each and the sixth takes the last 1500 (it was 2000 in Season 1).
+// take 1000 each and the sixth takes the last 1500.
 // Rebuilt progress can dip below zero, so the remainder is floored: `%` keeps the sign of `flat`,
 // and a negative unit would put `start` above `flat`.
 export function subrankAt(flat: number): Subrank {
