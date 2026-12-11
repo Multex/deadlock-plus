@@ -60,7 +60,7 @@ describe("rankTrack with provisional matches", () => {
 
 const info = (over: Partial<RankInfo> = {}): RankInfo => ({
     badge: 102,
-    finalFlat: 64260,
+    finalFlat: 59760,
     shieldsLeft: 2,
     placementLeft: 0,
     lastMatchId: 3,
@@ -72,8 +72,8 @@ const raw = (over: Record<string, unknown> = {}) => ({
     last_match: {
         match_id: 3,
         player_rank_initial_display_rank: 102,
-        player_rank_initial_flat_progress: 64560,
-        player_rank_final_flat_progress: 64260,
+        player_rank_initial_flat_progress: 60060,
+        player_rank_final_flat_progress: 59760,
         player_rank_initial_calibration_games: 0,
         player_rank_initial_demotion_protection_games: 2,
         player_rank_consumed_demotion_protection: false,
@@ -112,7 +112,7 @@ describe("parseRankInfo", () => {
     it("reads badge, progress and match id", () => {
         expect(parseRankInfo(raw())).toMatchObject({
             badge: 102,
-            finalFlat: 64260,
+            finalFlat: 59760,
             lastMatchId: 3,
         });
     });
@@ -144,19 +144,41 @@ describe("parseRankInfo", () => {
 
 describe("subrankAt", () => {
     it("maps progress to tier, subrank and where that subrank starts", () => {
-        expect(subrankAt(64560)).toEqual({ tier: 10, sub: 2, start: 64000, span: 1000 });
-        expect(subrankAt(63000)).toEqual({ tier: 10, sub: 1, start: 63000, span: 1000 });
-        expect(subrankAt(56000)).toEqual({ tier: 9, sub: 1, start: 56000, span: 1000 });
+        expect(subrankAt(60060)).toEqual({ tier: 10, sub: 2, start: 59500, span: 1000 });
+        expect(subrankAt(58500)).toEqual({ tier: 10, sub: 1, start: 58500, span: 1000 });
+        expect(subrankAt(52000)).toEqual({ tier: 9, sub: 1, start: 52000, span: 1000 });
     });
 
-    it("gives the sixth subrank the last 2000 points of the tier", () => {
-        expect(subrankAt(61000)).toEqual({ tier: 9, sub: 6, start: 61000, span: 2000 });
-        expect(subrankAt(62999)).toEqual({ tier: 9, sub: 6, start: 61000, span: 2000 });
-        expect(subrankAt(63000).tier).toBe(10);
+    it("gives the sixth subrank the last 1500 points of the tier", () => {
+        expect(subrankAt(57000)).toEqual({ tier: 9, sub: 6, start: 57000, span: 1500 });
+        expect(subrankAt(58499)).toEqual({ tier: 9, sub: 6, start: 57000, span: 1500 });
+        expect(subrankAt(58500).tier).toBe(10);
+    });
+
+    it("agrees with the badges the API shows for Season 2 progress", () => {
+        const seen: [number, number][] = [
+            [2000, 13],
+            [5999, 16],
+            [6499, 16],
+            [6500, 21],
+            [7499, 21],
+            [11499, 25],
+            [11500, 26],
+            [12999, 26],
+            [13000, 31],
+            [13999, 31],
+            [14000, 32],
+            [14999, 32],
+            [15000, 33],
+        ];
+        for (const [flat, badge] of seen) {
+            const sr = subrankAt(flat);
+            expect(sr.tier * 10 + sr.sub, `flat ${flat}`).toBe(badge);
+        }
     });
 
     it("keeps progress below zero inside its own subrank", () => {
-        for (const flat of [-1, -500, -6000, -7000, -7001, -20500]) {
+        for (const flat of [-1, -500, -6000, -6500, -6501, -20500]) {
             const sr = subrankAt(flat);
             expect(sr.start).toBeLessThanOrEqual(flat);
             expect(sr.start + sr.span).toBeGreaterThan(flat);
@@ -169,29 +191,29 @@ describe("standing", () => {
         expect(standing(info())).toEqual({ tier: 10, sub: 2, within: 260, span: 1000 });
     });
 
-    it("measures the double-width sixth subrank against 2000", () => {
-        expect(standing(info({ badge: 96, finalFlat: 62100 }))).toEqual({ tier: 9, sub: 6, within: 1100, span: 2000 });
+    it("measures the longer sixth subrank against 1500", () => {
+        expect(standing(info({ badge: 96, finalFlat: 58100 }))).toEqual({ tier: 9, sub: 6, within: 1100, span: 1500 });
     });
 
     it("hides the progress when it disagrees with the API badge", () => {
-        expect(standing(info({ badge: 102, finalFlat: 63900 }))).toMatchObject({ tier: 10, sub: 2, within: null });
+        expect(standing(info({ badge: 102, finalFlat: 59400 }))).toMatchObject({ tier: 10, sub: 2, within: null });
     });
 });
 
 describe("gainForWin", () => {
-    it("pays 300 for the first two wins, then a streak bonus capped at 430", () => {
-        expect([1, 2, 3, 4, 5, 6, 7, 12].map(gainForWin)).toEqual([300, 300, 370, 390, 410, 430, 430, 430]);
+    it("pays 350 for the first two wins, then a streak bonus capped at 480", () => {
+        expect([1, 2, 3, 4, 5, 6, 7, 12].map(gainForWin)).toEqual([350, 350, 420, 440, 460, 480, 480, 480]);
     });
 });
 
 describe("lossOutcome", () => {
-    it("takes a flat 300 when there is enough progress", () => {
-        expect(lossOutcome(700, 2)).toEqual({ lost: 300, usesShield: false, demotes: false });
-        expect(lossOutcome(300, 0)).toEqual({ lost: 300, usesShield: false, demotes: false });
+    it("takes a flat 350 when there is enough progress", () => {
+        expect(lossOutcome(700, 2)).toEqual({ lost: 350, usesShield: false, demotes: false });
+        expect(lossOutcome(350, 0)).toEqual({ lost: 350, usesShield: false, demotes: false });
     });
 
-    it("takes only the remaining progress and a shield when below 300", () => {
-        expect(lossOutcome(70, 2)).toEqual({ lost: 70, usesShield: true, demotes: false });
+    it("takes only the remaining progress and a shield when below 350", () => {
+        expect(lossOutcome(320, 2)).toEqual({ lost: 320, usesShield: true, demotes: false });
     });
 
     it("costs only a shield at zero progress", () => {
@@ -199,8 +221,8 @@ describe("lossOutcome", () => {
     });
 
     it("demotes when there is no shield left to absorb it", () => {
-        expect(lossOutcome(70, 0)).toEqual({ lost: 300, usesShield: false, demotes: true });
-        expect(lossOutcome(0, 0)).toEqual({ lost: 300, usesShield: false, demotes: true });
+        expect(lossOutcome(70, 0)).toEqual({ lost: 350, usesShield: false, demotes: true });
+        expect(lossOutcome(0, 0)).toEqual({ lost: 350, usesShield: false, demotes: true });
     });
 });
 
@@ -220,8 +242,8 @@ describe("winStreak", () => {
 
 describe("winsToNext", () => {
     it("walks the streak bonuses until the subrank is full", () => {
-        // 300 + 300 + 370 = 970 < 1000 after three, so the fourth win (390) finishes it.
-        expect(winsToNext(0, 1000, 0)).toBe(4);
+        // 350 + 350 = 700 < 1000 after two, so the third win (420) finishes it.
+        expect(winsToNext(0, 1000, 0)).toBe(3);
     });
 
     it("starts from the current streak", () => {
@@ -229,7 +251,7 @@ describe("winsToNext", () => {
     });
 
     it("uses the subrank's own span", () => {
-        expect(winsToNext(0, 2000, 6)).toBe(5);
+        expect(winsToNext(0, 1500, 6)).toBe(4);
     });
 });
 
@@ -257,8 +279,8 @@ describe("progressSeries", () => {
             match({ matchId: 2, startTime: 2, rankBadge: 102, rankDelta: -300 }),
             match({ matchId: 3, startTime: 3, rankBadge: 102, rankDelta: -300 }),
         ]);
-        const s = progressSeries(track, info({ finalFlat: 64260 }));
-        expect(s.map((p) => p.flat)).toEqual([64860, 64560, 64260]);
+        const s = progressSeries(track, info({ finalFlat: 59760 }));
+        expect(s.map((p) => p.flat)).toEqual([60360, 60060, 59760]);
     });
 
     it("stops at the match the API reports as latest", () => {

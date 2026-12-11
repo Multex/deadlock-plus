@@ -17,8 +17,8 @@ const point = (daysAgo: number, delta: number, id = Math.random()): RankPoint =>
 
 describe("expectedPointsPerGame", () => {
     it("is the flat loss at 0% and the top streak gain at 100%", () => {
-        expect(expectedPointsPerGame(0)).toBeCloseTo(-300, 6);
-        expect(expectedPointsPerGame(1)).toBeCloseTo(430, 6);
+        expect(expectedPointsPerGame(0)).toBeCloseTo(-350, 6);
+        expect(expectedPointsPerGame(1)).toBeCloseTo(480, 6);
     });
 
     it("grows with winrate", () => {
@@ -47,36 +47,36 @@ describe("climbForecast", () => {
     });
 
     it("estimates days to the next subrank from the recent pace", () => {
-        // 30 games over 30 days at +100 each: +100 a day. 64200 is 200 into a 1000-point subrank.
-        const f = climbForecast(steady(100), 64200, NOW)!;
+        // 30 games over 30 days at +100 each: +100 a day. 59700 is 200 into a 1000-point subrank.
+        const f = climbForecast(steady(100), 59700, NOW)!;
         expect(f.perDay).toBeCloseTo(100, 6);
         expect(f.subrank.points).toBe(800);
         expect(f.subrank.daysLow).toBe(8);
         expect(f.subrank.daysHigh).toBe(8);
     });
 
-    it("measures the sixth subrank against its 2000 span and offers no separate tier target", () => {
-        const f = climbForecast(steady(100), 61200, NOW)!;
-        expect(f.subrank.points).toBe(1800);
+    it("measures the sixth subrank against its 1500 span and offers no separate tier target", () => {
+        const f = climbForecast(steady(100), 57200, NOW)!;
+        expect(f.subrank.points).toBe(1300);
         expect(f.tier).toBeNull();
     });
 
     it("targets the next tier when it is further away than the next subrank", () => {
-        // Tier 10 starts at 63000, so the next tier starts at 70000.
-        const f = climbForecast(steady(100), 64200, NOW)!;
-        expect(f.tier?.points).toBe(5800);
+        // Tier 10 starts at 58500, so the next tier starts at 65000.
+        const f = climbForecast(steady(100), 59700, NOW)!;
+        expect(f.tier?.points).toBe(5300);
     });
 
     it("gives a range when the two windows disagree", () => {
         // Last 14 days +200/day (28 games of +100... built below), older days slower.
         const recent = Array.from({ length: 16 }, (_, i) => point(i * 0.8 + 0.1, 175, 1000 + i));
         const older = Array.from({ length: 16 }, (_, i) => point(14 + i, 25, 2000 + i));
-        const f = climbForecast([...older, ...recent], 64000, NOW)!;
+        const f = climbForecast([...older, ...recent], 59500, NOW)!;
         expect(f.subrank.daysLow).toBeLessThan(f.subrank.daysHigh!);
     });
 
     it("reports no climb when the pace is not positive", () => {
-        const f = climbForecast(steady(-50), 64200, NOW)!;
+        const f = climbForecast(steady(-50), 59700, NOW)!;
         expect(f.subrank.daysLow).toBeNull();
         expect(f.tier?.daysLow ?? null).toBeNull();
     });
@@ -84,7 +84,7 @@ describe("climbForecast", () => {
     it("leaves the high end open when one window is not climbing", () => {
         const recent = Array.from({ length: 16 }, (_, i) => point(i * 0.8 + 0.1, 200, 1000 + i));
         const older = Array.from({ length: 16 }, (_, i) => point(14 + i, -300, 2000 + i));
-        const f = climbForecast([...older, ...recent], 64000, NOW)!;
+        const f = climbForecast([...older, ...recent], 59500, NOW)!;
         expect(f.subrank.daysLow).not.toBeNull();
         expect(f.subrank.daysHigh).toBeNull();
     });
